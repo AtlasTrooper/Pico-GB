@@ -137,10 +137,6 @@ union core_cmd {
     uint32_t full;
 };
 
-/* Position of the 160x144 Game Boy screen, centred on the 320x240 LCD. */
-#define GB_SCREEN_X	((MK_ILI9341_WIDTH - LCD_WIDTH) / 2)
-#define GB_SCREEN_Y	((MK_ILI9341_HEIGHT - LCD_HEIGHT) / 2)
-
 /* Pixel data is stored in here. */
 static uint8_t pixels_buffer[LCD_WIDTH];
 
@@ -172,8 +168,7 @@ void mk_ili9341_spi_write16(const uint16_t *halfwords, size_t len)
 	spi_write16_blocking(spi0, halfwords, len);
 }
 
-void mk_ili9341_spi_write8(const uint8_t *bytes, size_t len)
-{
+void mk_ili9341_spi_write8(const uint8_t* b, size_t len) {
 	
 }
 
@@ -240,8 +235,8 @@ void core1_lcd_draw_line(const uint_fast8_t line)
 				[pixels_buffer[x] & 3];
 	}
 
-	/* Window is set per line so skipped/interlaced lines land correctly. */
-	mk_ili9341_blit(fb, GB_SCREEN_X, GB_SCREEN_Y + line, LCD_WIDTH, 1);
+	mk_ili9341_set_x(line + 16);
+	mk_ili9341_write_pixels(fb, LCD_WIDTH);
 	__atomic_store_n(&lcd_line_busy, 0, __ATOMIC_SEQ_CST);
 }
 
@@ -255,6 +250,9 @@ void main_core1(void)
 
 	/* Clear LCD screen. */
 	mk_ili9341_fill(0x0000);
+
+	/* Set LCD window to DMG size. */
+	mk_ili9341_fill_rect(31,16,LCD_WIDTH,LCD_HEIGHT,0x0000);
 
 	// Sleep used for debugging LCD window.
 	//sleep_ms(1000);
@@ -270,7 +268,7 @@ void main_core1(void)
 			break;
 
 		case CORE_CMD_IDLE_SET:
-			mk_ili9341_display_control(false, cmd.data);
+			mk_ili9341_display_control(true, cmd.data);
 			break;
 
 		case CORE_CMD_NOP:
@@ -486,7 +484,7 @@ uint16_t rom_file_selector_display_page(char filename[22][256],uint16_t num_page
  * Copy your *.gb rom files to the root directory of the SD card
  */
 void rom_file_selector() {
-    uint16_t num_page = 0;
+    uint16_t num_page;
 	char filename[22][256];
 	uint16_t num_file;
 	
@@ -798,7 +796,7 @@ while(true)
 		case 'f':
 			freq++;
 			freq &= 0x0F;
-			/* mk_ili9341_set_drive_freq(freq); -- not available */
+			mk_ili9341_set_drive_freq(freq);
 			printf("Freq %u\n", freq);
 			break;
 #endif
