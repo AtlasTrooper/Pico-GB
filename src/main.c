@@ -169,7 +169,9 @@ void mk_ili9341_spi_write16(const uint16_t *halfwords, size_t len)
 }
 
 void mk_ili9341_spi_write8(const uint8_t* b, size_t len) {
-	
+	spi_set_format(spi0, 8, SPI_CPOL0, SPI_CPHA_0, SPI_MSB_FIRST);
+	spi_write16_blocking(spi0, b, len);
+	spi_set_format(spi0, 16, SPI_CPOL0, SPI_CPHA_0, SPI_MSB_FIRST);
 }
 
 void mk_ili9341_delay_ms(unsigned ms)
