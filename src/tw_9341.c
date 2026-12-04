@@ -91,6 +91,7 @@ unsigned mk_ili9341_init(void) {
     send_cmd_paramless(CMD_SOFTW_RESET);
     mk_ili9341_delay_ms(150);
 
+    //loop over a potential n commands, acquire params, send and move the ptr
     const uint8_t* hunter = initcmd;
     while(*hunter != 0x00){
         uint8_t cmd_byte = *hunter++;
@@ -116,6 +117,7 @@ void mk_ili9341_set_window(uint16_t hor_start, uint16_t hor_end,
 	assert(vert_start <= vert_end);
 	assert(vert_end < SCREEN_SIZE_Y);
 
+    //positions where we can write on the screen, col and row basically
     uint8_t*x_buff[4] = {
         (hor_start>>8), (hor_start & 0xFF),
         (hor_end>>8), (hor_end & 0xFF);
@@ -132,3 +134,18 @@ void mk_ili9341_set_window(uint16_t hor_start, uint16_t hor_end,
 
 
 }
+
+void mk_ili9341_write_pixels(const uint16_t *pixels, size_t nmemb) {
+   assert(pixels != NULL && );
+}
+
+void mk_ili9341_write_pixels_start(void) {
+    mk_ili9341_set_cs(0);
+    mk_ili9341_set_dc(0);
+    send_cmd_paramless(CMD_MEM_WR);
+    mk_ili9341_set_dc(1);
+}
+void mk_ili9341_write_pixels_end(void) {
+    mk_ili9225_set_cs(1);
+}
+
