@@ -69,6 +69,8 @@ void mk_ili9341_write_pixels_start(void);
 void mk_ili9341_write_pixels_end(void);
 void mk_ili9341_display_control(bool invert, ili9341_color_mode_e colour_mode);
 
+void mk_ili9341_sleep(bool toggle);
+
 void mk_ili9341_exit(void);
 
 void mk_ili9341_fill_rect(uint16_t x,uint16_t y,uint16_t w,uint16_t h,uint16_t color);
