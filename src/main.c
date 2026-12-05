@@ -649,10 +649,10 @@ int main(void)
 #endif
 
 mk_ili9341_init();
-mk_ili9341_set_window(0,319,0,239);
+mk_ili9341_set_window(0,39,0,19);
 uint16_t red_test = 0xF800;
 mk_ili9341_write_pixels_start();
-for(int i = 0; i < 76800; i++){
+for(int i = 0; i < 800; i++){
 	mk_ili9341_spi_write16(&red_test, 1);
 }
 mk_ili9341_write_pixels_end();
