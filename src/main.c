@@ -140,6 +140,9 @@ union core_cmd {
 /* Pixel data is stored in here. */
 static uint8_t pixels_buffer[LCD_WIDTH];
 
+#define CENTER_X (SCREEN_SIZE_X - LCD_WIDTH)/2
+#define CENTER_Y (SCREEN_SIZE_Y - LCD_HEIGHT)/2
+
 #define putstdio(x) write(1, x, strlen(x))
 
 /* Functions required for communication with the ILI9341. */
@@ -238,7 +241,9 @@ void core1_lcd_draw_line(const uint_fast8_t line)
 	}
 
 	//mk_ili9341_set_x(line + 16);
-	mk_ili9341_write_pixels(fb, LCD_WIDTH);
+	//mk_ili9341_write_pixels(fb, LCD_WIDTH);
+
+	mk_ili9341_blit(fb, CENTER_X, CENTER_Y + line, LCD_WIDTH, 1);
 	__atomic_store_n(&lcd_line_busy, 0, __ATOMIC_SEQ_CST);
 }
 
@@ -248,16 +253,16 @@ void main_core1(void)
 	union core_cmd cmd;
 
 	/* Initialise and control LCD on core 1. */
-	//mk_ili9341_init();
+	mk_ili9341_init();
 
-	// /* Clear LCD screen. */
-	// //mk_ili9341_fill(0x0000);
+	/* Clear LCD screen. */
+	mk_ili9341_fill(0x0000);
 
 	// /* Set LCD window to DMG size. */
-	// //mk_ili9341_fill_rect(31,16,LCD_WIDTH,LCD_HEIGHT,0x0000);
+	// mk_ili9341_fill_rect(31,16,LCD_WIDTH,LCD_HEIGHT,0x0000);
 
 	// // Sleep used for debugging LCD window.
-	// //sleep_ms(1000);
+	// sleep_ms(1000);
 
 	/* Handle commands coming from core0. */
 	while(1)
@@ -270,7 +275,7 @@ void main_core1(void)
 			break;
 
 		case CORE_CMD_IDLE_SET:
-			//mk_ili9341_display_control(true, cmd.data);
+			mk_ili9341_display_control(true, cmd.data);
 			break;
 
 		case CORE_CMD_NOP:
@@ -473,9 +478,9 @@ uint16_t rom_file_selector_display_page(char filename[22][256],uint16_t num_page
 	f_unmount(pSD->pcName);
 
 	/* display *.gb rom files on screen */
-	//mk_ili9341_fill(0x0000);
+	mk_ili9341_fill(0x0000);
 	for(uint8_t ifile=0;ifile<num_file;ifile++) {
-		//mk_ili9341_text(filename[ifile],0,ifile*8,0xFFFF,0x0000);
+		mk_ili9341_text(filename[ifile],0,ifile*8,0xFFFF,0x0000);
     }
 	return num_file;
 }
@@ -486,7 +491,7 @@ uint16_t rom_file_selector_display_page(char filename[22][256],uint16_t num_page
  * Copy your *.gb rom files to the root directory of the SD card
  */
 void rom_file_selector() {
-    uint16_t num_page;
+    uint16_t num_page = 0;
 	char filename[22][256];
 	uint16_t num_file;
 	
@@ -495,7 +500,7 @@ void rom_file_selector() {
 
 	/* select the first rom */
 	uint8_t selected=0;
-	//mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0xF800);
+	mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0xF800);
 
 	/* get user's input */
 	bool up,down,left,right,a,b,select,start;
@@ -519,21 +524,21 @@ void rom_file_selector() {
 		}
 		if(!down) {
 			/* select the next rom */
-			//mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0x0000);
+			mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0x0000);
 			selected++;
 			if(selected>=num_file) selected=0;
-			//mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0xF800);
+			mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0xF800);
 			sleep_ms(150);
 		}
 		if(!up) {
 			/* select the previous rom */
-			//mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0x0000);
+			mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0x0000);
 			if(selected==0) {
 				selected=num_file-1;
 			} else {
 				selected--;
 			}
-			//mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0xF800);
+			mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0xF800);
 			sleep_ms(150);
 		}
 		if(!right) {
@@ -547,7 +552,7 @@ void rom_file_selector() {
 			}
 			/* select the first file */
 			selected=0;
-			//mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0xF800);
+			mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0xF800);
 			sleep_ms(150);
 		}
 		if((!left) && num_page>0) {
@@ -556,7 +561,7 @@ void rom_file_selector() {
 			num_file=rom_file_selector_display_page(filename,num_page);
 			/* select the first file */
 			selected=0;
-			//mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0xF800);
+			mk_ili9341_text(filename[selected],0,selected*8,0xFFFF,0xF800);
 			sleep_ms(150);
 		}
 		tight_loop_contents();
@@ -648,15 +653,15 @@ int main(void)
 	i2s_init(&i2s_config);
 #endif
 
-mk_ili9341_init();
-mk_ili9341_set_window(0,39,0,19);
-uint16_t red_test = 0xF800;
-mk_ili9341_write_pixels_start();
-for(int i = 0; i < 800; i++){
-	mk_ili9341_spi_write16(&red_test, 1);
-}
-mk_ili9341_write_pixels_end();
-while(1){}
+// mk_ili9341_init();
+// mk_ili9341_set_window(0,39,0,19);
+// uint16_t red_test = 0xF800;
+// mk_ili9341_write_pixels_start();
+// for(int i = 0; i < 800; i++){
+// 	mk_ili9341_spi_write16(&red_test, 1);
+// }
+// mk_ili9341_write_pixels_end();
+// while(1){}
 
 
 while(true)
@@ -665,7 +670,7 @@ while(true)
 #if ENABLE_SDCARD
 	/* ROM File selector */
 	mk_ili9341_init();
-	//mk_ili9341_fill(0x0000);
+	mk_ili9341_fill(0x0000);
 	rom_file_selector();
 #endif
 #endif

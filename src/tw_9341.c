@@ -154,14 +154,22 @@ void mk_ili9341_write_pixels_end(void) {
 }
 
 void mk_ili9341_fill_rect(uint16_t x,uint16_t y,uint16_t w,uint16_t h,uint16_t color) {
-    assert(w > 0 && h > 0 && x <= SCREEN_SIZE_X && y <= SCREEN_SIZE_Y && x >0 && y > 0);
-    static uint16_t temp_buff[640] = {0};
-    for(int i = 0; i < w; i++) {temp_buff[i] = color;}
+    if(w == 0 || h == 0 || x >= SCREEN_SIZE_X || y >= SCREEN_SIZE_Y) return;
+
+    if(x+w > SCREEN_SIZE_X ) w = SCREEN_SIZE_X - x;
+    if(y+h > SCREEN_SIZE_Y ) h = SCREEN_SIZE_Y - y;
+
+    static uint16_t temp_buff[SCREEN_SIZE_X];
+    for(uint16_t i = 0; i < w; i++) {temp_buff[i] = color;}
 
     mk_ili9341_set_window(x, x+w-1, y, y+h-1);
     mk_ili9341_write_pixels_start();
-    mk_ili9341_spi_write16(temp_buff, h);
-    mk_ili9225_write_pixels_end();
+
+    for(uint16_t j = 0; j < h; j++) {        
+        mk_ili9341_spi_write16(temp_buff, w);
+    }
+    mk_ili9341_write_pixels_end();
+
 }
 
 void mk_ili9341_fill(uint16_t color) {
@@ -169,8 +177,8 @@ void mk_ili9341_fill(uint16_t color) {
 }
 
 void mk_ili9341_pixel(uint16_t x,uint16_t y,uint16_t color) {
-        assert(x <= SCREEN_SIZE_X && y <= SCREEN_SIZE_Y && x >0 && y > 0);
-        mk_ili9341_set_window(x, x+1, y, y+1);
+        if(x >= SCREEN_SIZE_X || y >= SCREEN_SIZE_Y || x <0 || y < 0) return;
+        mk_ili9341_set_window(x, x, y, y);
         mk_ili9341_write_pixels(&color, 1);
 }
 
@@ -861,12 +869,13 @@ void mk_ili9341_get_letter(uint16_t *fbuf,char l,uint16_t color,uint16_t bgcolor
 
 void mk_ili9341_text(const char *s,uint16_t x,uint16_t y,uint16_t color,uint16_t bgcolor) {
     uint16_t text_buff[64] = {0};
-    assert((y+8)<= SCREEN_SIZE_Y);
-    char *h = s;
+    if((y+8)> SCREEN_SIZE_Y) return;
+    const char *h = s;
     while(*h != '\0') {
         if(x+8 > SCREEN_SIZE_X) return;
-        mk_ili9341_get_letter(&text_buff, h++, color, bgcolor);
-        mk_ili9341_blit(&text_buff, x, y, x+8, y+8);
+        mk_ili9341_get_letter(text_buff, *(h++), color, bgcolor);
+        mk_ili9341_blit(text_buff, x, y, 8, 8);
+        x+=8;
     }
 }
 
@@ -877,9 +886,13 @@ void mk_ili9341_display_control(bool invert, ili9341_color_mode_e colour_mode) {
 
 void mk_ili9341_sleep(bool toggle) {
     if(toggle == 1) {
-        
+        mk_ili9341_set_led(0);
+        send_cmd_paramless(CMD_SLEEP_IN);
+        mk_ili9341_delay_ms(120);
     } else {
-
+        send_cmd_paramless(CMD_SLEEP_OUT);
+        mk_ili9341_delay_ms(120);
+        mk_ili9341_set_led(1);
     }
 }
 
