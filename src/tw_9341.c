@@ -3,7 +3,7 @@
 
 #define CMD_SOFTW_RESET 0x01u
 
-#define CMD_SLEEP_IN 0x01u
+#define CMD_SLEEP_IN 0x10u
 #define CMD_SLEEP_OUT 0x11u
 
 #define CMD_INVRT_IN 0x21u
@@ -31,15 +31,14 @@
 #define CMD_GAMMA_CORRECTION_POS 0xE0u
 #define CMD_GAMMA_CORRECTION_NEG 0xE1u
 
-static void send_cmd(uint8_t cmd, uint8_t** args, int argc) {
+static void send_cmd(uint8_t cmd, const uint8_t* args, int argc) {
     mk_ili9341_set_cs(0);
     mk_ili9341_set_dc(0); //next byte is a command
     mk_ili9341_spi_write8(&cmd, 1); //sending single command byte
-    if(argsc > 0) {
+    if(argc > 0) {
         mk_ili9341_set_dc(1);
-        for(int i = 0; i < argc; i++){
-            mk_ili9341_spi_write8(&(args+(i*sizeof(uint8_t))), 1);
-        }
+        mk_ili9341_spi_write8(args, argc);
+        
     }
     mk_ili9341_set_cs(1);
 }
@@ -97,7 +96,7 @@ unsigned mk_ili9341_init(void) {
         uint8_t cmd_byte = *hunter++;
         uint8_t count_byte = *hunter++;
         uint8_t param_count = count_byte & 0x7F;
-        send_cmd(cmd, hunter, param_count);
+        send_cmd(cmd_byte, hunter, param_count);
         hunter += param_count;
         if(count_byte & 0x80)   mk_ili9341_delay_ms(150);
     }
@@ -118,34 +117,39 @@ void mk_ili9341_set_window(uint16_t hor_start, uint16_t hor_end,
 	assert(vert_end < SCREEN_SIZE_Y);
 
     //positions where we can write on the screen, col and row basically
-    uint8_t*x_buff[4] = {
+    const uint8_t x_buff[4] = {
         (hor_start>>8), (hor_start & 0xFF),
-        (hor_end>>8), (hor_end & 0xFF);
-    }
+        (hor_end>>8), (hor_end & 0xFF)
+    };
 
-    send_cmd(CMD_COLUMN_ADDR_SET, &x_buff, 4);
+    send_cmd(CMD_COLUMN_ADDR_SET, x_buff, 4);
 
-    uint8_t*y_buff[4] = {
+    const uint8_t y_buff[4] = {
         (vert_start>>8), (vert_start & 0xFF),
-        (vert_end>>8), (vert_end & 0xFF);
-    }
+        (vert_end>>8), (vert_end & 0xFF)
+    };
 
-    send_cmd(CMD_PAGE_SET, &y_buff, 4);
+    send_cmd(CMD_PAGE_SET, y_buff, 4);
 
 
 }
 
 void mk_ili9341_write_pixels(const uint16_t *pixels, size_t nmemb) {
-   assert(pixels != NULL && );
+   assert(pixels != NULL && nmemb > 0);
+   mk_ili9341_write_pixels_start();
+   mk_ili9341_spi_write16(pixels, nmemb);
+   mk_ili9341_write_pixels_end();
+
 }
 
 void mk_ili9341_write_pixels_start(void) {
+    const uint8_t memWr = CMD_MEM_WR;
     mk_ili9341_set_cs(0);
     mk_ili9341_set_dc(0);
-    send_cmd_paramless(CMD_MEM_WR);
+    mk_ili9341_spi_write8(&memWr, 1);
     mk_ili9341_set_dc(1);
 }
 void mk_ili9341_write_pixels_end(void) {
-    mk_ili9225_set_cs(1);
+    mk_ili9341_set_cs(1);
 }
 

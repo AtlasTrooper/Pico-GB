@@ -12,7 +12,7 @@ add_subdirectory(ext/FatFs_SPI build)
 
 add_executable(RP2040_GB
         src/main.c
-        src/mk_ili9341.c
+        src/tw_9341.c
         ext/minigb_apu/minigb_apu.c
         ext/i2s/i2s.c
 )
