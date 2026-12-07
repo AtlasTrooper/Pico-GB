@@ -71,7 +71,7 @@ The SD card is used to store game roms and save game progress. For this project,
 The [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk) is required to build this project. Make sure you are able to compile an [example project](https://github.com/raspberrypi/pico-examples#first--examples) before continuing.
 
 # Using an ILI9341 display (optional)
-The firmware is written for the ILI9225 by default, but it can also drive a 2.8inch ILI9341 320×240 SPI display. This is handy if you bought the wrong screen or couldn't get an ILI9225. Nothing changes for ILI9225 users.
+The firmware is written for the ILI9225 by default, but it can also drive an ILI9341 320×240 SPI display. This is handy if you bought the wrong screen or couldn't get an ILI9225. Nothing changes for ILI9225 users.
 
 To build for the ILI9341, enable the `USE_ILI9341` option when configuring:
 
